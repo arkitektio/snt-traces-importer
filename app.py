@@ -7,7 +7,8 @@ axes, an identity edge back to it, and the file as its source.
 
 **The channel a path was traced on is not a pin.** A neurite is anatomy, not a property of
 the marker it happened to be traced in, so it carries no ``c`` coordinate. Which channel
-it was traced on is kept as ``tracedOn``: the lens of that channel, metadata only.
+it was traced on is kept as ``judgedFrom``: a person traced it looking at that channel's lens.
+SNT's fitted version of a path is computed from it: ``derivedFrom`` the original, REFINED.
 
 **A frame is a pin.** A path traced in frame 3 of a timelapse is where it is only at t = 2,
 so it pins ``t`` (when the image has a ``t`` axis).
@@ -41,11 +42,11 @@ from mikro.api.schema import (
     CoordinateSystemDerivedFromInput,
     File,
     IdentityTransformInput,
-    SourceFileInput,
 )
 from mikro.arkitekt.specs import EXTENSION
 
 from snt_traces import SntPath, Tracings, read_tracings
+from mikro.scalars import DerivationKey
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,8 @@ __version__ = "0.1.5"
 app = App(
     "snt-traces-importer",
     __version__,
+    # Traced paths are a person's judgement: storing them so needs this.
+    scopes=["mikro_judge"],
     description=(
         "Imports SNT (Simple Neurite Tracer) .traces files as annotation collections: one "
         "path per traced neurite, drawn in the image's own pixel grid, each remembering "
@@ -259,15 +262,18 @@ def _spec(
     coordinates = (
         [CoordinateInput(name="t", value=shape.t)] if shape.t is not None else None
     )
-    derived_from = None
     if shape.refines is not None:
-        derived_from = [
+        derived_from = (
             AnnotationSourceInput(
                 annotation=originals[shape.refines],
                 relation=AnnotationRelation.REFINED,
                 reason="SNT's fitted version",
-            )
-        ]
+            ),
+        )
+        judged_from = None
+    else:
+        derived_from = None
+        judged_from = (AnnotationSourceInput(lens=traced_on[shape.channel]),)
     return AnnotationSpecInput(
         kind=shape.kind,
         name=shape.name,
@@ -276,7 +282,7 @@ def _spec(
         stroke_color=shape.stroke_color,
         coordinates=coordinates,
         derived_from=derived_from,
-        traced_on=traced_on[shape.channel],
+        judged_from=judged_from,
     )
 
 
@@ -346,9 +352,8 @@ def import_snt_traces(
 
     task.progress(40, "Creating the collection")
     system = whole.coordinate_system
-    stem = os.path.splitext(file.name)[0]
-    collection = mikro.create_annotation_collection(
-        name=f"{stem} · SNT tracings",
+    collection = mikro.create_derived_annotation_collection(
+        key=DerivationKey("snt_tracings"),
         description=(
             f"SNT tracings from {file.name}, drawn on {image.name}. Vertices are its level-0 pixel indices"
             + (", z turned over" if flip_z else "")
@@ -363,7 +368,6 @@ def import_snt_traces(
                 coordinate_system=system.id, transform=IdentityTransformInput()
             )
         ],
-        source_files=[SourceFileInput(file=file.id)],
     )
 
     # The originals first: SNT's fitted copies name them as what they refine.

@@ -5,9 +5,9 @@ description = "Imports SNT (Simple Neurite Tracer) .traces files as mikro annota
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "arkitekt[all]>=19.0.0",
+    "arkitekt[all]>=19.9.0",
     # `AnnotationSpecInput.traced_on` (Annotation.tracedOn) is new in the next major.
-    "mikro>=15.0.0",
+    "mikro>=16.2.0",
     "numpy>=2.0",
     "pint>=0.24",
 ]
