@@ -51,7 +51,7 @@ from mikro.scalars import DerivationKey
 logger = logging.getLogger(__name__)
 
 # The version of the app. A release is the commit tagged with it (v1.2.3).
-__version__ = "0.1.5"
+__version__ = "0.1.6"
 
 app = App(
     "snt-traces-importer",

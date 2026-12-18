@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.1.6 (2026-12-18)
+
+### Bug Fixes
+
+- Derived traces carry a key, on arkitekt 19.9, rekuest 19.7 and mikro 16.2
+  ([`a01442c`](https://github.com/arkitektio/snt-traces-importer/commit/a01442c1d9a56faa15761caa74ea8990ce6a4a8c))
+
+
 ## v0.1.5 (2026-11-25)
 
 ### Bug Fixes
